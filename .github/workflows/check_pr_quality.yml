@@ -45,8 +45,7 @@ jobs:
           PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_REPO: ${{ github.repository }}
-          # Only close PRs on the main Django repository; on forks the workflow
-          # runs in warning-only mode so contributors can test their PRs.
+          # Only close PRs on the main Django repository.
           AUTOCLOSE: ${{ github.repository == 'django/django' }}
           PYTHONPATH: scripts
         run: python scripts/pr_quality/check_pr.py

@@ -163,6 +163,7 @@ class BaseTestCase(unittest.TestCase):
         autoclose=True,
         trac_data=UNSET,
         comments=(),
+        read_only=False,
     ):
         if pr_created_at is UNSET:
             pr_created_at = (self.now - timedelta(days=2)).isoformat()
@@ -191,6 +192,7 @@ class BaseTestCase(unittest.TestCase):
                 pr_number=pr_number,
                 pr_created_at=pr_created_at,
                 autoclose=autoclose,
+                read_only=read_only,
                 gha_formatter=False,
             )
         return result, mock_summary, mock_gh
@@ -776,6 +778,21 @@ class TestIntegration(BaseTestCase):
         self.assertEqual(
             result_map["Trac ticket referenced"].title, check_pr.MISSING_TRAC_TICKET[0]
         )
+
+    def test_read_only_checks_without_managing_comments(self):
+        cases = [
+            (VALID_PR_BODY, VALID_PR_TITLE, None),
+            (VALID_PR_BODY, "", None),  # Missing ticket in title is a warning.
+            (make_pr_body(checked_items=0), VALID_PR_TITLE, 1),
+        ]
+        for body, title, expected in cases:
+            with self.subTest(title=title, expected=expected):
+                result, summary, mock_gh = self.call_main(
+                    pr_body=body, pr_title=title, read_only=True
+                )
+                self.assertEqual(result, expected)
+                summary.assert_called_once()
+                mock_gh.assert_not_called()
 
     def test_fully_valid_pr_no_comment_posted(self):
         result, _, mock_gh = self.call_main(

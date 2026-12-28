@@ -18,6 +18,7 @@ Optional environment variables:
     PR_BODY       Pull request body text
     PR_CREATED_AT PR creation timestamp (ISO 8601)
     PR_TITLE      Pull request title
+    READ_ONLY     Set to "true" to check a PR without managing comments
     RECHECK       Set to "true" to recheck open PRs after their grace period
 """
 
@@ -449,8 +450,9 @@ def main(
     autoclose=True,
     summary_file=None,
     gha_formatter=False,
+    read_only=False,
 ):
-    """Post quality-check feedback without closing the PR."""
+    """Check the PR and optionally post feedback without closing it."""
     setup_logging(logger, gha_formatter)
 
     created_at = datetime.fromisoformat(pr_created_at) if pr_created_at else None
@@ -475,6 +477,9 @@ def main(
         for _, msg, level in results
         if msg is not None and msg is not SKIPPED and level == LEVEL_ERROR
     ]
+    if read_only:
+        return 1 if failures else None
+
     warning_msgs = [
         msg.as_details(level=level)
         for _, msg, level in results
@@ -611,6 +616,7 @@ if __name__ == "__main__":
             pr_number=os.environ["PR_NUMBER"],
             pr_title=os.environ.get("PR_TITLE", ""),
             pr_created_at=os.environ.get("PR_CREATED_AT"),
+            read_only=os.environ.get("READ_ONLY", "").lower() == "true",
             autoclose=os.environ.get("AUTOCLOSE", "").lower() == "true",
             summary_file=os.environ.get("GITHUB_STEP_SUMMARY"),
             gha_formatter=os.environ.get("GITHUB_ACTIONS"),
